@@ -12,4 +12,5 @@ yarn-debug.log*
 pnpm-debug.log*
 
 /generated/prisma
+src/generated/prisma/
 dev.db
