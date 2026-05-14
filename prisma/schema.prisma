@@ -9,5 +9,32 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String
+  name         String
+  surname      String
+  age          Int
+  invitationId String?     @unique
+  invitation   Invitation? @relation("InvitationUser", fields: [invitationId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  isActive     Boolean     @default(true)
+}
+
+model Invitation {
+  id         String   @id @default(cuid())
+  token      String   @unique
+  name       String
+  surname    String
+  age        Int
+  expiresAt  DateTime
+  usedAt     DateTime?
+  user       User?    @relation("InvitationUser")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
