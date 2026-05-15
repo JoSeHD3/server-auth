@@ -19,12 +19,12 @@ const registerController = async (req: Request, res: Response) => {
         });
     }   
 
-    
+
     const user = await register(parsedBody.data, token);
 
     return res.status(201).json({
         data: user,
-        message: "Registeration completed",
+        message: "Registration completed",
     });
 
 };
