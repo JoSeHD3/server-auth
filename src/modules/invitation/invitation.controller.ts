@@ -2,7 +2,7 @@ import { createInvitation } from "./invitation.service.js";
 import { createInvitationBodySchema } from "./invitation.validator.js"
 import type { Request, Response } from "express"
 
-const createInvitationController = (req: Request, res: Response) => {
+const createInvitationController = async (req: Request, res: Response) => {
     const parsedBody = createInvitationBodySchema.safeParse(req.body);
 
     if (!parsedBody.success) {
@@ -11,18 +11,14 @@ const createInvitationController = (req: Request, res: Response) => {
         });
     }
 
-    return createInvitation(parsedBody.data)
-        .then((invitation) => {
-            res.status(201).json({
-                data: invitation,
-                message: "Invitation created."
-            });
-        })
-        .catch(() => {
-            res.status(500).json({
-                message: "Failed to create invitation.",
-            });
-        });
+    const invitation = await createInvitation(parsedBody.data)
+
+    return res.status(201).json({
+        data: invitation,
+        message: "Invitation created."  
+    });
+
+    
 } 
 
 export { createInvitationController };
