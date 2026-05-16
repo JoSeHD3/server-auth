@@ -14,14 +14,14 @@ endpoint do rejestracji (publiczny port): /auth/register
 - walidacja hasła: min 8 znaków, max 20 znaków, wielka litera, cyfry. Walidacja emaila - przez zod
 - hashowane hasło jest zapisywane w bazie wraz z emailem
 
-endpoint do potwierdzenia danych logowania (publiczny port): /auth/me
+endpoint do potwierdzenia danych logowania (publiczny port): /auth/login
 
 - użytkownik wysyła żądanie z emailem i hasłem
 - wstępna walidacja hasła i maila jw.
 - porównywane są dane z tymi zapisanymi w bazie, hashowanie z bcrypt.
 - zwracany jest token JWT (valid 7 dni, httponly cookies)
 
-endpoint do werifikowania JWT (na osobnym porcie): /auth/token
+endpoint do werifikowania JWT (na osobnym porcie): /auth/me
 
 - wysyłanie żądania z credentials
 - sprawdzenie tokena z cookies
