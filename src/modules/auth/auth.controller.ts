@@ -2,6 +2,13 @@ import type { Request, Response } from "express";
 import { login, register } from "./auth.service.js";
 import { credentialsBodySchema } from "./auth.validator.js";
 
+const authCookieOptions = {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+};
+
 const registerController = async (req: Request, res: Response) => {
     const parsedBody = credentialsBodySchema.safeParse(req.body);
 
@@ -40,8 +47,12 @@ const loginController = async (req: Request, res: Response) => {
 
     const { user, token } = await login(parsedBody.data);
 
+    const { passwordHash, invitationId, isActive, ...safeUser } = user;
+
+    res.cookie("token", token, authCookieOptions);
+
     return res.status(200).json({
-        data: { user, token },
+        data: safeUser,
         message: "Login successful",
     });
 }
