@@ -2,7 +2,8 @@ import type { User } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { comparePassword, hashPassword } from "../../lib/hashPassword.js";
 import { CredentialsBody } from "./auth.validator.js";
-import { jwtGenerator } from "../../lib/jwtGenerator.js";
+import { jwtGenerator, verifyCookies } from "../../lib/jwtGenerator.js";
+import { SafeUser } from "../../types/SafeUser.js";
 
 const register = async (data: CredentialsBody, token: string): Promise<User> => {
     const invitation = await prisma.invitation.findFirst({
@@ -75,4 +76,9 @@ const login = async (data: CredentialsBody): Promise<{ user: User; token: string
     return { user, token };
 };
 
-export { register, login };
+const me = async (token: string): Promise<SafeUser> => {
+    return await verifyCookies(token);
+}
+
+
+export { register, login, me };

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
-import { login, register } from "./auth.service.js";
+import { login, me, register } from "./auth.service.js";
 import { credentialsBodySchema } from "./auth.validator.js";
+import { toSafeUser } from "../../lib/toSafeUser.js";
 
 const authCookieOptions = {
     httpOnly: true,
@@ -28,9 +29,10 @@ const registerController = async (req: Request, res: Response) => {
 
 
     const user = await register(parsedBody.data, token);
+    const safeUser = toSafeUser(user);
 
     return res.status(201).json({
-        data: user,
+        data: safeUser,
         message: "Registration completed",
     });
 
@@ -46,8 +48,7 @@ const loginController = async (req: Request, res: Response) => {
     }
 
     const { user, token } = await login(parsedBody.data);
-
-    const { passwordHash, invitationId, isActive, ...safeUser } = user;
+    const safeUser = toSafeUser(user);
 
     res.cookie("token", token, authCookieOptions);
 
@@ -57,4 +58,26 @@ const loginController = async (req: Request, res: Response) => {
     });
 }
 
-export { registerController, loginController };
+const meController = async (req: Request, res: Response) => {
+    const token = req.cookies.token;
+
+    if (!token) {
+        return res.status(401).json({
+            message: "Unauthorized",
+        });
+    }
+
+    try {
+        const safeUser = await me(token);
+        return res.status(200).json({
+            data: safeUser,
+            message: "User authorized",
+        });
+    } catch (error) {
+        return res.status(401).json({
+            message: "Unauthorized",
+        });
+    }
+};
+
+export { registerController, loginController, meController };
