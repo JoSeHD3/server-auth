@@ -1,17 +1,20 @@
 import { beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Request, Response } from "express";
-import type { register } from "../src/modules/auth/auth.service.js";
+import type { login, register } from "../src/modules/auth/auth.service.js";
 
 const registerMock = jest.fn() as jest.MockedFunction<typeof register>;
+const loginMock = jest.fn() as jest.MockedFunction<typeof login>;
 
 let registerController: typeof import("../src/modules/auth/auth.controller.js").registerController;
+let loginController: typeof import("../src/modules/auth/auth.controller.js").loginController;
 
 beforeAll(async () => {
   await jest.unstable_mockModule("../src/modules/auth/auth.service.js", () => ({
     register: registerMock,
+    login: loginMock,
   }));
 
-  ({ registerController } = await import("../src/modules/auth/auth.controller.js"));
+  ({ registerController, loginController } = await import("../src/modules/auth/auth.controller.js"));
 });
 
 beforeEach(() => {
@@ -111,6 +114,90 @@ describe("registerController", () => {
     expect(res.json).toHaveBeenCalledWith({
       data: expect.any(Object),
       message: "Registration completed",
+    });
+  });
+});
+
+describe("loginController", () => {
+  it("returns 422 when the login payload is invalid", async () => {
+    const req = {
+      body: {
+        email: "asdasd",
+        password: "asd",
+      },
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      cookie: jest.fn().mockReturnThis(),
+    } as unknown as Response;
+
+    await loginController(req, res);
+
+    expect(loginMock).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(422);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Invalid login payload",
+    });
+  });
+
+  it("returns 200 and stores the jwt in an httpOnly cookie", async () => {
+    loginMock.mockResolvedValueOnce({
+      user: {
+        id: "1",
+        email: "sergi@example.com",
+        passwordHash: "hashed-password",
+        name: "Sergi",
+        surname: "Samper",
+        age: 30,
+        invitationId: "1",
+        createdAt: new Date("2026-05-15T00:00:00.000Z"),
+        updatedAt: new Date("2026-05-15T00:00:00.000Z"),
+        isActive: true,
+      },
+      token: "jwt-token",
+    });
+
+    const req = {
+      body: {
+        email: "sergi@example.com",
+        password: "Password1",
+      },
+    } as unknown as Request;
+
+    const res = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      cookie: jest.fn().mockReturnThis(),
+    } as unknown as Response;
+
+    await loginController(req, res);
+
+    expect(loginMock).toHaveBeenCalledWith({
+      email: "sergi@example.com",
+      password: "Password1",
+    });
+    expect(res.cookie).toHaveBeenCalledWith(
+      "token",
+      "jwt-token",
+      expect.objectContaining({
+        httpOnly: true,
+        sameSite: "lax",
+      }),
+    );
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      data: {
+        id: "1",
+        email: "sergi@example.com",
+        name: "Sergi",
+        surname: "Samper",
+        age: 30,
+        createdAt: new Date("2026-05-15T00:00:00.000Z"),
+        updatedAt: new Date("2026-05-15T00:00:00.000Z"),
+      },
+      message: "Login successful",
     });
   });
 });
