@@ -1,7 +1,8 @@
 import type { User } from "../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
-import { hashPassword } from "../../lib/hashPassword.js";
+import { comparePassword, hashPassword } from "../../lib/hashPassword.js";
 import { CredentialsBody } from "./auth.validator.js";
+import { jwtGenerator } from "../../lib/jwtGenerator.js";
 
 const register = async (data: CredentialsBody, token: string): Promise<User> => {
     const invitation = await prisma.invitation.findFirst({
@@ -18,17 +19,20 @@ const register = async (data: CredentialsBody, token: string): Promise<User> => 
         throw new Error("Invalid invitation token.");
     }
 
-    const passwordHash = await hashPassword(data.password);
+    const { password, email } = data;
+    const { name, surname, age, id: invitationId } = invitation;
+
+    const passwordHash = await hashPassword(password);
 
     return await prisma.$transaction(async (t) => {
         const user = await t.user.create({
             data: {
-                email: data.email,
+                email,
                 passwordHash,
-                name: invitation.name,
-                surname: invitation.surname,
-                age: invitation.age,
-                invitationId: invitation.id,
+                name,
+                surname,
+                age,
+                invitationId,
             },
         });
 
@@ -45,4 +49,30 @@ const register = async (data: CredentialsBody, token: string): Promise<User> => 
     });
 };
 
-export { register };
+
+const login = async (data: CredentialsBody): Promise<{ user: User; token: string }> => {
+    const { email, password } = data;
+
+    const user = await prisma.user.findFirst({
+        where: {
+            email,
+            isActive: true,
+        },
+    });
+
+    if (!user) {
+        throw new Error("Invalid credentials");
+    }
+
+    const isPassowrdValid = await comparePassword(password, user.passwordHash);
+
+    if (!isPassowrdValid) {
+        throw new Error("Invalid credentials");
+    }
+
+    const token = jwtGenerator({ id: user.id });
+
+    return { user, token };
+};
+
+export { register, login };
