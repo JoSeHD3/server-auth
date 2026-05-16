@@ -1,9 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Request, Response } from "express";
-import type { login, register } from "../src/modules/auth/auth.service.js";
+import type { login, me, register } from "../src/modules/auth/auth.service.js";
 
 const registerMock = jest.fn() as jest.MockedFunction<typeof register>;
 const loginMock = jest.fn() as jest.MockedFunction<typeof login>;
+const meMock = jest.fn() as jest.MockedFunction<typeof me>;
 
 let registerController: typeof import("../src/modules/auth/auth.controller.js").registerController;
 let loginController: typeof import("../src/modules/auth/auth.controller.js").loginController;
@@ -12,6 +13,7 @@ beforeAll(async () => {
   await jest.unstable_mockModule("../src/modules/auth/auth.service.js", () => ({
     register: registerMock,
     login: loginMock,
+    me: meMock,
   }));
 
   ({ registerController, loginController } = await import("../src/modules/auth/auth.controller.js"));
