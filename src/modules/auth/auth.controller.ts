@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { register } from "./auth.service.js";
+import { login, register } from "./auth.service.js";
 import { credentialsBodySchema } from "./auth.validator.js";
 
 const registerController = async (req: Request, res: Response) => {
@@ -29,4 +29,21 @@ const registerController = async (req: Request, res: Response) => {
 
 };
 
-export { registerController};
+const loginController = async (req: Request, res: Response) => {
+    const parsedBody = credentialsBodySchema.safeParse(req.body);
+
+    if (!parsedBody.success) {
+        return res.status(422).json({
+            message: "Invalid login payload",
+        });
+    }
+
+    const { user, token } = await login(parsedBody.data);
+
+    return res.status(200).json({
+        data: { user, token },
+        message: "Login successful",
+    });
+}
+
+export { registerController, loginController };
