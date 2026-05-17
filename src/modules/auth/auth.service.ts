@@ -77,7 +77,7 @@ const login = async (data: CredentialsBody): Promise<{ user: User; token: string
     return { user, token };
 };
 
-const me = async (token: string): Promise<SafeUser> => {
+const me = async (token: string): Promise<{id: string}> => {
     return await verifyCookies(token);
 }
 

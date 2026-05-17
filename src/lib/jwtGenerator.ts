@@ -18,15 +18,15 @@ const jwtGenerator = (payload: object): string => {
     return token;
 }
 
-const verifyCookies = (token: string): SafeUser => {
+const verifyCookies = (token: string): {id: string} => {
     const secret = process.env.JWT_SECRET;
     if (!secret) {
         throw new AppError("JWT secret is not defined in env.", 500);
     }
 
     try {
-        const user = jwt.verify(token, secret) as User;
-        return toSafeUser(user);
+        const userId = jwt.verify(token, secret) as { id: string };
+        return userId;
     } catch (error) {
         throw new AppError("Invalid token", 401);
     }

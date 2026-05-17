@@ -65,10 +65,10 @@ const meController = async (req: Request, res: Response) => {
         throw new AppError("Unauthorized", 401);
     }
 
-    const safeUser = await me(token);
+    const { id: userId } = await me(token);
 
     return res.status(200).json({
-        data: safeUser,
+        data: { id: userId },
         message: "User authorized",
     });
 };
