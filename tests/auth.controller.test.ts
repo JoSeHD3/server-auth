@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Request, Response } from "express";
 import type { login, me, register } from "../src/modules/auth/auth.service.js";
+import { errorHandler } from "../src/middlewares/errorHandler.js";
 
 const registerMock = jest.fn() as jest.MockedFunction<typeof register>;
 const loginMock = jest.fn() as jest.MockedFunction<typeof login>;
@@ -23,6 +24,18 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+const invokeWithErrorHandler = async (
+  controller: (req: Request, res: Response) => Promise<unknown>,
+  req: Request,
+  res: Response,
+) => {
+  try {
+    await controller(req, res);
+  } catch (error) {
+    errorHandler(error as Error, req, res, jest.fn());
+  }
+};
+
 describe("registerController", () => {
   it("returns 422 when the registration payload is invalid", async () => {
     const req = {
@@ -40,11 +53,12 @@ describe("registerController", () => {
       json: jest.fn(),
     } as unknown as Response;
 
-    await registerController(req, res);
+    await invokeWithErrorHandler(registerController, req, res);
 
     expect(registerMock).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(422);
     expect(res.json).toHaveBeenCalledWith({
+      status: "error",
       message: "Invalid registration payload",
     });
   });
@@ -65,11 +79,12 @@ describe("registerController", () => {
       json: jest.fn(),
     } as unknown as Response;
 
-    await registerController(req, res);
+    await invokeWithErrorHandler(registerController, req, res);
 
     expect(registerMock).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(422);
     expect(res.json).toHaveBeenCalledWith({
+      status: "error",
       message: "Invitation is incorrect",
     });
   });
@@ -135,11 +150,12 @@ describe("loginController", () => {
       cookie: jest.fn().mockReturnThis(),
     } as unknown as Response;
 
-    await loginController(req, res);
+    await invokeWithErrorHandler(loginController, req, res);
 
     expect(loginMock).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(422);
     expect(res.json).toHaveBeenCalledWith({
+      status: "error",
       message: "Invalid login payload",
     });
   });

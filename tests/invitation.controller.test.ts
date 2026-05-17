@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { Request, Response } from "express";
 import type { createInvitation } from "../src/modules/invitation/invitation.service.js";
+import { errorHandler } from "../src/middlewares/errorHandler.js";
 
 const createInvitationMock = jest.fn() as jest.MockedFunction<typeof createInvitation>;
 
@@ -18,6 +19,18 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+const invokeWithErrorHandler = async (
+  controller: (req: Request, res: Response) => Promise<unknown>,
+  req: Request,
+  res: Response,
+) => {
+  try {
+    await controller(req, res);
+  } catch (error) {
+    errorHandler(error as Error, req, res, jest.fn());
+  }
+};
+
 describe("createInvitationController", () => {
   it("returns 422 when the invitation payload is invalid", async () => {
     const req = {
@@ -33,11 +46,12 @@ describe("createInvitationController", () => {
       json: jest.fn(),
     } as unknown as Response;
 
-    await createInvitationController(req, res);
+    await invokeWithErrorHandler(createInvitationController, req, res);
 
     expect(res.status).toHaveBeenCalledWith(422);
     expect(res.json).toHaveBeenCalledWith({
-      message: "Invalid invitation create payload.",
+      status: "error",
+      message: "Invalid invitation payload",
     });
   });
 });
