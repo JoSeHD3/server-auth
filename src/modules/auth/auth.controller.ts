@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { login, me, register } from "./auth.service.js";
 import { credentialsBodySchema } from "./auth.validator.js";
 import { toSafeUser } from "../../lib/toSafeUser.js";
+import { AppError } from "../../errors/AppError.js";
 
 const authCookieOptions = {
     httpOnly: true,
@@ -14,17 +15,13 @@ const registerController = async (req: Request, res: Response) => {
     const parsedBody = credentialsBodySchema.safeParse(req.body);
 
     if (!parsedBody.success) {
-        return res.status(422).json({
-            message: "Invalid registration payload",
-        });
+        throw new AppError("Invalid registration payload", 422);
     }
 
     const token = req.query.token;
 
     if (typeof token !== "string" || token.length !== 36) {
-        return res.status(422).json({
-            message: "Invitation is incorrect",
-        });
+        throw new AppError("Invitation is incorrect", 422);
     }   
 
 
@@ -42,12 +39,15 @@ const loginController = async (req: Request, res: Response) => {
     const parsedBody = credentialsBodySchema.safeParse(req.body);
 
     if (!parsedBody.success) {
-        return res.status(422).json({
-            message: "Invalid login payload",
-        });
+        throw new AppError("Invalid login payload", 422);
     }
 
     const { user, token } = await login(parsedBody.data);
+
+    if (!token) {
+        throw new AppError("Unauthorized", 401);
+    }
+
     const safeUser = toSafeUser(user);
 
     res.cookie("token", token, authCookieOptions);
@@ -62,22 +62,15 @@ const meController = async (req: Request, res: Response) => {
     const token = req.cookies.token;
 
     if (!token) {
-        return res.status(401).json({
-            message: "Unauthorized",
-        });
+        throw new AppError("Unauthorized", 401);
     }
 
-    try {
-        const safeUser = await me(token);
-        return res.status(200).json({
-            data: safeUser,
-            message: "User authorized",
-        });
-    } catch (error) {
-        return res.status(401).json({
-            message: "Unauthorized",
-        });
-    }
+    const safeUser = await me(token);
+
+    return res.status(200).json({
+        data: safeUser,
+        message: "User authorized",
+    });
 };
 
 export { registerController, loginController, meController };

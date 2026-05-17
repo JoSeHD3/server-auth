@@ -1,4 +1,5 @@
 import type { User } from "../../generated/prisma/client.js";
+import { AppError } from "../../errors/AppError.js";
 import { prisma } from "../../lib/prisma.js";
 import { comparePassword, hashPassword } from "../../lib/hashPassword.js";
 import { CredentialsBody } from "./auth.validator.js";
@@ -17,7 +18,7 @@ const register = async (data: CredentialsBody, token: string): Promise<User> => 
     });
 
     if (!invitation) {
-        throw new Error("Invalid invitation token.");
+        throw new AppError("Invalid invitation token.", 422);
     }
 
     const { password, email } = data;
@@ -62,13 +63,13 @@ const login = async (data: CredentialsBody): Promise<{ user: User; token: string
     });
 
     if (!user) {
-        throw new Error("Invalid credentials");
+        throw new AppError("Invalid credentials", 401);
     }
 
     const isPassowrdValid = await comparePassword(password, user.passwordHash);
 
     if (!isPassowrdValid) {
-        throw new Error("Invalid credentials");
+        throw new AppError("Invalid credentials", 401);
     }
 
     const token = jwtGenerator({ id: user.id });
